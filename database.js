@@ -1,3 +1,4 @@
+
 const fs = require("fs");
 
 const FILE = "./database.json";
@@ -22,7 +23,8 @@ function getUser(id) {
       balance: 100,
       bank: 0,
       messages: 0,
-      lastDaily: 0
+      lastDaily: 0,
+      loan: null
     };
 
     saveData(data);
@@ -35,7 +37,13 @@ function updateUser(id, updates) {
   const data = loadData();
 
   if (!data.users[id]) {
-    getUser(id);
+    data.users[id] = {
+      balance: 100,
+      bank: 0,
+      messages: 0,
+      lastDaily: 0,
+      loan: null
+    };
   }
 
   Object.assign(data.users[id], updates);
