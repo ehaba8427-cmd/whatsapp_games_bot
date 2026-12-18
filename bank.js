@@ -1,42 +1,57 @@
-const users = {};
-
-function createAccount(id) {
-  if (!users[id]) {
-    users[id] = { balance: 100, bank: 0 };
-  }
-  return users[id];
-}
+const db = require("./database");
 
 function deposit(id, amount) {
-  const user = createAccount(id);
+  const user = db.getUser(id);
 
-  if (amount <= 0 || amount > user.balance) {
-    return "رصيدك غير كافٍ!";
+  amount = Number(amount);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return "❌ المبلغ غير صحيح";
   }
 
-  user.balance -= amount;
-  user.bank += amount;
-  return "تم الإيداع بنجاح! 💰";
+  if (amount > user.balance) {
+    return "❌ رصيدك غير كافٍ";
+  }
+
+  db.updateUser(id, {
+    balance: user.balance - amount,
+    bank: user.bank + amount
+  });
+
+  return "✅ تم الإيداع بنجاح";
 }
 
 function withdraw(id, amount) {
-  const user = createAccount(id);
+  const user = db.getUser(id);
 
-  if (amount <= 0 || amount > user.bank) {
-    return "رصيد البنك غير كافٍ!";
+  amount = Number(amount);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return "❌ المبلغ غير صحيح";
   }
 
-  user.bank -= amount;
-  user.balance += amount;
-  return "تم السحب بنجاح! 💵";
+  if (amount > user.bank) {
+    return "❌ رصيد البنك غير كافٍ";
+  }
+
+  db.updateUser(id, {
+    balance: user.balance + amount,
+    bank: user.bank - amount
+  });
+
+  return "✅ تم السحب بنجاح";
 }
 
 function getBalance(id) {
-  return createAccount(id);
+  const user = db.getUser(id);
+
+  return {
+    wallet: user.balance,
+    bank: user.bank
+  };
 }
 
 module.exports = {
-  createAccount,
   deposit,
   withdraw,
   getBalance
