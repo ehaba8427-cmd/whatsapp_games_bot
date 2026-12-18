@@ -1,6 +1,7 @@
 
 const loan = require("./loan");
-
+loan.checkExpiredLoans();
+setInterval(loan.checkExpiredLoans, 60 * 60 * 1000);
 function handleCommand(id, command, args = []) {
   switch (command) {
     case "!قرض":
