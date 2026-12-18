@@ -1,0 +1,14 @@
+
+const loan = require("./loan");
+
+function handleCommand(id, command, args = []) {
+  switch (command) {
+    case "!قرض":
+      return loan.takeLoan(id, args[0]);
+
+    default:
+      return "❓ الأمر غير معروف";
+  }
+}
+
+module.exports = { handleCommand };
