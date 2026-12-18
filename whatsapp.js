@@ -1,7 +1,7 @@
 
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require("@whiskeysockets/baileys");
 const P = require("pino");
-const { handleCommand } = require("./index");
+const { handleCommand } = require("./commands"); 
 
 async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState("./auth_info");
