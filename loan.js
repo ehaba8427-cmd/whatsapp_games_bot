@@ -75,4 +75,36 @@ function repayLoan(id, amount) {
 💰 المتبقي: ${remaining}`;
 }
 
-module.exports = { takeLoan, checkLoan, repayLoan };
+function checkExpiredLoans() {
+  const data = db.loadData();
+  const now = Date.now();
+
+  for (const id in data.users) {
+    const user = data.users[id];
+
+    if (!user.loan || user.loan.remaining <= 0) continue;
+    if (now < user.loan.dueDate) continue;
+
+    const deduction = Math.min(
+      user.balance || 0,
+      user.loan.remaining
+    );
+
+    user.balance = (user.balance || 0) - deduction;
+    user.loan.remaining -= deduction;
+
+    if (user.loan.remaining <= 0) {
+      user.loan = null;
+    } else {
+      user.loan.overdue = true;
+    }
+  }
+
+  db.saveData(data);
+}
+module.exports = {
+  takeLoan,
+  checkLoan,
+  repayLoan,
+  checkExpiredLoans
+}; 
