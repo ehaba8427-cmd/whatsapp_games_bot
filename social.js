@@ -1,21 +1,22 @@
-const members = {};
+const db = require("./database");
 
 function countMessage(id, name) {
-  if (!members[id]) {
-    members[id] = { name, messages: 0 };
-  }
+  const user = db.getUser(id);
 
-  members[id].name = name;
-  members[id].messages++;
+  db.updateUser(id, {
+    name: name,
+    messages: user.messages + 1
+  });
 }
 
 function getRanking() {
-  return Object.values(members).sort(
-    (a, b) => b.messages - a.messages
-  );
+  const data = db.loadData();
+
+  return Object.values(data.users)
+    .sort((a, b) => b.messages - a.messages);
 }
 
 module.exports = {
   countMessage,
   getRanking
-};
+}; 
