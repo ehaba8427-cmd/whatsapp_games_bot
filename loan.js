@@ -10,13 +10,11 @@ function takeLoan(id, amount) {
   const user = db.getUser(id);
   amount = Number(amount);
 
-  if (!Number.isFinite(amount) || amount < MIN_LOAN || amount > MAX_LOAN) {
+  if (!Number.isInteger(amount) || amount < MIN_LOAN || amount > MAX_LOAN)
     return "❌ القرض من 10,000 إلى 1,000,000";
-  }
 
-  if (user.loan && user.loan.remaining > 0) {
+  if (user.loan && user.loan.remaining > 0)
     return "❌ لازم تسدد قرضك القديم الأول";
-  }
 
   const total = Math.ceil(amount * (1 + INTEREST));
 
@@ -26,7 +24,8 @@ function takeLoan(id, amount) {
       amount,
       total,
       remaining: total,
-      dueDate: Date.now() + LOAN_DAYS * 86400000
+      dueDate: Date.now() + LOAN_DAYS * 86400000,
+      overdue: false
     }
   });
 
@@ -44,24 +43,22 @@ function checkLoan(id) {
   return `💰 القرض الأصلي: ${user.loan.amount}
 📊 إجمالي السداد: ${user.loan.total}
 💳 المتبقي: ${user.loan.remaining}
-📅 تاريخ السداد: ${new Date(user.loan.dueDate).toLocaleDateString("ar-EG")}`;
+📅 تاريخ السداد: ${new Date(user.loan.dueDate).toLocaleDateString("ar-EG")}
+${user.loan.overdue ? "⚠️ القرض متأخر" : ""}`;
 }
 
 function repayLoan(id, amount) {
   const user = db.getUser(id);
 
-  if (!user.loan || user.loan.remaining <= 0) {
+  if (!user.loan || user.loan.remaining <= 0)
     return "❌ ليس لديك قرض";
-  }
 
   amount = Number(amount);
 
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (!Number.isFinite(amount) || amount <= 0)
     return "❌ اكتب مبلغ سداد صحيح";
-  }
 
   const payment = Math.min(amount, user.loan.remaining, user.balance);
-
   if (payment <= 0) return "❌ رصيدك غير كافٍ";
 
   const remaining = user.loan.remaining - payment;
@@ -85,26 +82,42 @@ function checkExpiredLoans() {
     if (!user.loan || user.loan.remaining <= 0) continue;
     if (now < user.loan.dueDate) continue;
 
+    user.loan.overdue = true;
+
     const deduction = Math.min(
-      user.balance || 0,
+      Math.max(0, user.balance || 0),
       user.loan.remaining
     );
 
-    user.balance = (user.balance || 0) - deduction;
+    user.balance = Math.max(0, user.balance || 0) - deduction;
     user.loan.remaining -= deduction;
 
-    if (user.loan.remaining <= 0) {
-      user.loan = null;
-    } else {
-      user.loan.overdue = true;
-    }
+    if (user.loan.remaining <= 0) user.loan = null;
   }
 
   db.saveData(data);
 }
+
+function collectOverdue(id, amount) {
+  const user = db.getUser(id);
+
+  if (!user.loan || !user.loan.overdue || user.loan.remaining <= 0)
+    return amount;
+
+  const payment = Math.min(amount, user.loan.remaining);
+  user.loan.remaining -= payment;
+
+  db.updateUser(id, {
+    loan: user.loan.remaining <= 0 ? null : user.loan
+  });
+
+  return amount - payment;
+}
+
 module.exports = {
   takeLoan,
   checkLoan,
   repayLoan,
-  checkExpiredLoans
-}; 
+  checkExpiredLoans,
+  collectOverdue
+};
