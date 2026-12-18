@@ -1,5 +1,6 @@
 
 const db = require("./database");
+const loan = require("./loan");
 
 function deposit(id, amount) {
   const user = db.getUser(id);
@@ -29,12 +30,19 @@ function withdraw(id, amount) {
   if (amount > user.bank)
     return "❌ رصيد البنك غير كافٍ";
 
+  const remainingMoney = loan.collectOverdue(id, amount);
+  const collected = amount - remainingMoney;
+
+  const updatedUser = db.getUser(id);
+
   db.updateUser(id, {
-    balance: user.balance + amount,
-    bank: user.bank - amount
+    balance: updatedUser.balance + remainingMoney,
+    bank: updatedUser.bank - amount
   });
 
-  return "✅ تم السحب بنجاح";
+  return `✅ تم السحب بنجاح
+💰 وصل لمحفظتك: ${remainingMoney}
+${collected > 0 ? `🏦 تم تحصيل ${collected} من دين القرض.` : ""}`;
 }
 
 function getBalance(id) {
@@ -44,93 +52,6 @@ function getBalance(id) {
     wallet: user.balance,
     bank: user.bank
   };
-}
-
-// نظام القروض
-function takeLoan(id, amount) {
-  const user = db.getUser(id);
-  amount = Number(amount);
-
-  if (!Number.isFinite(amount) || amount <= 0)
-    return "❌ مبلغ القرض غير صحيح";
-
-  if (user.loan && user.loan.remaining > 0)
-    return "❌ لازم تسدد قرضك القديم الأول";
-
-  const interest = Math.ceil(amount * 0.20);
-  const total = amount + interest;
-  const deadline = Date.now() + 5 * 24 * 60 * 60 * 1000;
-
-  db.updateUser(id, {
-    balance: user.balance + amount,
-    loan: {
-      amount,
-      interest,
-      total,
-      remaining: total,
-      deadline
-    }
-  });
-
-  return `🏦 تم منحك قرض ${amount} كوينز
-💰 الفائدة: ${interest} كوينز
-📌 إجمالي السداد: ${total} كوينز
-⏳ أمامك 5 أيام للسداد.`;
-}
-
-function repayLoan(id, amount) {
-  const user = db.getUser(id);
-
-  if (!user.loan || user.loan.remaining <= 0)
-    return "❌ ليس لديك قرض مستحق";
-
-  amount = Number(amount);
-
-  if (!Number.isFinite(amount) || amount <= 0)
-    return "❌ مبلغ السداد غير صحيح";
-
-  if (amount > user.balance)
-    return "❌ رصيد محفظتك غير كافٍ";
-
-  const paid = Math.min(amount, user.loan.remaining);
-  const remaining = user.loan.remaining - paid;
-
-  db.updateUser(id, {
-    balance: user.balance - paid,
-    loan: remaining === 0
-      ? null
-      : { ...user.loan, remaining }
-  });
-
-  return remaining === 0
-    ? "✅ تم سداد القرض بالكامل!"
-    : `✅ تم سداد ${paid} كوينز.\n💰 المتبقي: ${remaining} كوينز`;
-}
-
-function checkLoan(id) {
-  const user = db.getUser(id);
-
-  if (!user.loan || user.loan.remaining <= 0)
-    return "✅ ليس عليك قرض";
-
-  if (Date.now() >= user.loan.deadline) {
-    const due = user.loan.remaining;
-    const deduction = Math.min(user.balance, due);
-
-    db.updateUser(id, {
-      balance: user.balance - deduction,
-      loan: {
-        ...user.loan,
-        remaining: due - deduction
-      }
-    });
-
-    return due <= user.balance
-      ? `🏦 انتهت مهلة القرض وتم خصم ${due} كوينز تلقائيًا.`
-      : `⚠️ انتهت المهلة. تم خصم ${deduction} كوينز، والمتبقي ${due - deduction} كوينز.`;
-  }
-
-  return `📌 المتبقي من القرض: ${user.loan.remaining} كوينز`;
 }
 
 function rob(thiefId, victimId) {
@@ -152,24 +73,29 @@ function rob(thiefId, victimId) {
   const percentage = Math.floor(Math.random() * 16) + 5;
   const amount = Math.max(1, Math.floor(victim.bank * percentage / 100));
 
+  const remainingMoney = loan.collectOverdue(thiefId, amount);
+  const collected = amount - remainingMoney;
+
   db.updateUser(victimId, {
     bank: victim.bank - amount
   });
 
+  const updatedThief = db.getUser(thiefId);
+
   db.updateUser(thiefId, {
-    balance: thief.balance + amount,
+    balance: updatedThief.balance + remainingMoney,
     lastRob: now
   });
 
-  return `🕵️ تمت السرقة!\n💰 سرقت ${amount} كوينز.`;
+  return `🕵️ تمت السرقة!
+💰 قيمة السرقة: ${amount}
+💵 وصل لمحفظتك: ${remainingMoney}
+${collected > 0 ? `🏦 تم تحصيل ${collected} من دين القرض.` : ""}`;
 }
 
 module.exports = {
   deposit,
   withdraw,
   getBalance,
-  rob,
-  takeLoan,
-  repayLoan,
-  checkLoan
+  rob
 };
