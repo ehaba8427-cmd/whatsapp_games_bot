@@ -6,9 +6,16 @@ function handleCommand(id, command, args = []) {
     case "!قرض":
       return loan.takeLoan(id, args[0]);
 
+    case "!قروضي":
+      return loan.checkLoan(id);
+
+    case "!سداد":
+      return loan.repayLoan(id, args[0]);
+
     default:
       return "❓ الأمر غير معروف";
   }
 }
 
 module.exports = { handleCommand };
+ 
