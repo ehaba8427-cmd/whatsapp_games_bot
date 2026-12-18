@@ -1,1 +1,17 @@
+function guessNumber() {
+  return Math.floor(Math.random() * 10) + 1;
+}
 
+function playGuess(answer, guess) {
+  if (guess === answer) {
+    return "🎉 مبروك! كسبت!";
+  }
+  return guess > answer
+    ? "الرقم أصغر من تخمينك!"
+    : "الرقم أكبر من تخمينك!";
+}
+
+module.exports = {
+  guessNumber,
+  playGuess
+};
