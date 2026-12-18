@@ -36,4 +36,43 @@ function takeLoan(id, amount) {
 📅 مدة السداد: 5 أيام`;
 }
 
+function checkLoan(id) {
+  const user = db.getUser(id);
+
+  if (!user.loan) return "✅ ليس لديك قرض حاليًا";
+
+  return `💰 القرض الأصلي: ${user.loan.amount}
+📊 إجمالي السداد: ${user.loan.total}
+💳 المتبقي: ${user.loan.remaining}
+📅 تاريخ السداد: ${new Date(user.loan.dueDate).toLocaleDateString("ar-EG")}`;
+}
+
+function repayLoan(id, amount) {
+  const user = db.getUser(id);
+
+  if (!user.loan || user.loan.remaining <= 0) {
+    return "❌ ليس لديك قرض";
+  }
+
+  amount = Number(amount);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return "❌ اكتب مبلغ سداد صحيح";
+  }
+
+  const payment = Math.min(amount, user.loan.remaining, user.balance);
+
+  if (payment <= 0) return "❌ رصيدك غير كافٍ";
+
+  const remaining = user.loan.remaining - payment;
+
+  db.updateUser(id, {
+    balance: user.balance - payment,
+    loan: remaining === 0 ? null : { ...user.loan, remaining }
+  });
+
+  return `✅ تم سداد ${payment}
+💰 المتبقي: ${remaining}`;
+}
+
 module.exports = { takeLoan, checkLoan, repayLoan };
