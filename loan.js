@@ -20,18 +20,20 @@ function takeLoan(id, amount) {
 
   const total = Math.ceil(amount * (1 + INTEREST));
 
-  user.wallet = (user.wallet || 0) + amount;
+  db.updateUser(id, {
+    balance: user.balance + amount,
+    loan: {
+      amount,
+      total,
+      remaining: total,
+      dueDate: Date.now() + LOAN_DAYS * 86400000
+    }
+  });
 
-  user.loan = {
-    amount,
-    total,
-    remaining: total,
-    dueDate: Date.now() + LOAN_DAYS * 86400000
-  };
-
-  db.save();
-
-  return `✅ القرض: ${amount}\n💰 إجمالي السداد: ${total}\n📅 المدة: 5 أيام`;
+  return `✅ تم استلام القرض: ${amount}
+📈 الفائدة: 20%
+💰 إجمالي السداد: ${total}
+📅 مدة السداد: 5 أيام`;
 }
 
 module.exports = { takeLoan };
