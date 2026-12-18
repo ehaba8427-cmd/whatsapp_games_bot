@@ -36,4 +36,4 @@ function takeLoan(id, amount) {
 📅 مدة السداد: 5 أيام`;
 }
 
-module.exports = { takeLoan };
+module.exports = { takeLoan, checkLoan, repayLoan };
